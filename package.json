@@ -30,9 +30,9 @@
   "dependencies": {
     "@msw/cloudflare": "^0.2.0",
     "@typescript/typescript6": "^6.0.2",
-    "jose": "^6.2.15",
+    "jose": "^6.2.18",
     "mime": "^4.1.2",
-    "msw": "^3.0.4",
+    "msw": "^3.0.8",
     "openapi-fetch": "^0.17.0",
     "openapi-typescript": "^7.13.0",
     "toucan-js": "^4.1.1",
@@ -40,18 +40,18 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "^1.9.2",
-    "@types/node": "^26.6.6",
-    "knip": "^6.44.2",
-    "oxfmt": "^0.80.0",
-    "oxlint": "^1.92.0",
-    "oxlint-tsgolint": "^7.0.2006",
-    "vitest": "^5.1.0"
+    "@cloudflare/vitest-plugin": "^1.10.1",
+    "@types/node": "^26.6.11",
+    "knip": "^6.49.0",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
+    "oxlint-tsgolint": "^7.0.2009",
+    "vitest": "^5.1.2"
   },
   "peerDependencies": {
     "@cloudflare/vitest-plugin": ">=1.4.0",
     "@sentry/cli": ">=3.6.0",
-    "miniflare": "^5.20260925.0-alpha",
+    "miniflare": "^5.20261127.1-beta",
     "oxfmt": ">=0.58.0",
     "oxlint": ">=1.73.0",
     "oxlint-tsgolint": ">=0.24.0",

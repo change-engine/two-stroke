@@ -1,7 +1,7 @@
 {
   "name": "two-stroke",
-  "compatibility_date": "2026-08-06",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_date": "2026-11-27",
+  "compatibility_flags": ["webcrypto_modern_algorithms"],
   "main": "src/fake.ts",
   "vars": {
     "TOKEN_ISSUER": "https://issuer.example.com",

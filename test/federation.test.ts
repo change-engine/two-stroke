@@ -14,6 +14,7 @@ describe("muiMaterialShare", () => {
 
   it("sends a deep import of a component through the bare name, with its default", () => {
     const id = plugin.resolveId("@mui/material/Tabs", lab);
+
     expect(id).toBe("\0mui-material-share:Tabs");
     expect(plugin.load(id!)).toBe(
       'export * from "@mui/material";\nexport { Tabs as default } from "@mui/material";',
@@ -22,6 +23,7 @@ describe("muiMaterialShare", () => {
 
   it("sends a deep import with no default through the bare name", () => {
     const id = plugin.resolveId("@mui/material/styles", "/app/src/theme.ts");
+
     expect(plugin.load(id!)).toBe('export * from "@mui/material";');
   });
 
@@ -45,6 +47,7 @@ describe("muiMaterialShare", () => {
 
   it("fails the build, not the config, when the root's layout changes", () => {
     const changed = muiMaterialShare('export * from "./index.js";');
+
     expect(() => changed.buildStart()).toThrow(/can't read/);
   });
 });
