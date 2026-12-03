@@ -46,7 +46,8 @@
     "oxfmt": "^0.81.0",
     "oxlint": "^1.96.0",
     "oxlint-tsgolint": "^7.0.2009",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.169.1"
   },
   "peerDependencies": {
     "@cloudflare/vitest-plugin": ">=1.4.0",
