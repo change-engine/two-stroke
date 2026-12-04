@@ -1,4 +1,5 @@
-import { pbkdfVerify } from "../src/util";
+import { SignJWT, exportJWK, generateKeyPair } from "jose";
+import { jwkVerifyMulti, pbkdfVerify } from "../src/util";
 
 // Hashes of "secret" in the v01 layout, from Python's hashlib, all with the salt 00 ff 80 01 10 20 40 7f c8 00 00 09 0a 0d fa fb
 const hashes = {
@@ -34,5 +35,39 @@ describe("pbkdfVerify", () => {
     ],
   ])("throws on a hash %s", async (_, hash) => {
     await expect(pbkdfVerify(hash, "secret")).rejects.toThrow("Malformed PBKDF2 hash");
+  });
+});
+
+describe("jwkVerifyMulti", () => {
+  const ISSUER = "https://issuer.example",
+    AUDIENCE = "https://audience.example",
+    signed = async (alg: string, kid: string) => {
+      const { publicKey, privateKey } = await generateKeyPair(alg, { extractable: true }),
+        jwk = { ...(await exportJWK(publicKey)), kid, alg, use: "sig" },
+        token = await new SignJWT({ role: "dashboard" })
+          .setProtectedHeader({ alg, kid })
+          .setIssuer(ISSUER)
+          .setAudience(AUDIENCE)
+          .setIssuedAt()
+          .setExpirationTime("5m")
+          .sign(privateKey);
+      return { jwk, token };
+    };
+
+  it.each(["ES256", "EdDSA", "Ed25519"])("accepts a %s token from a local key set", async (alg) => {
+    const { jwk, token } = await signed(alg, "c66c3682-c581-4586-b376-355355e6f2f8");
+
+    await expect(
+      jwkVerifyMulti(token, { [ISSUER]: { keys: [jwk] } }, [AUDIENCE]),
+    ).resolves.toMatchObject({ role: "dashboard", iss: ISSUER });
+  });
+
+  it("rejects an EdDSA token whose key is not in the set", async () => {
+    const listed = await signed("EdDSA", "listed"),
+      unlisted = await signed("EdDSA", "listed");
+
+    await expect(
+      jwkVerifyMulti(unlisted.token, { [ISSUER]: { keys: [listed.jwk] } }, [AUDIENCE]),
+    ).rejects.toThrow("signature verification failed");
   });
 });

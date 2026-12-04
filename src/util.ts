@@ -63,7 +63,8 @@ export async function jwkVerifyMulti<J>(
 
   const claims = (
     await jwtVerify<J>(token ?? "", JWKS, {
-      algorithms: ["RS256", "ES256"],
+      // EdDSA and Ed25519 (RFC 9864's name for it) for Ed25519 keys, which central-locking's tokens move to.
+      algorithms: ["RS256", "ES256", "EdDSA", "Ed25519"],
       audience: audiences,
     })
   ).payload;
