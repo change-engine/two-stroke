@@ -8,6 +8,17 @@ import {
   jwtVerify,
 } from "jose";
 
+// Workers adds timingSafeEqual to Web Crypto. An app that type-checks this source with the DOM lib
+// as well as the Workers types loses it: the Workers `class SubtleCrypto` clashes with the DOM
+// `var SubtleCrypto` and is dropped. An interface merges with either, so it survives.
+declare global {
+  interface SubtleCrypto {
+    // A method, as in the Workers class: a property of the same name is a duplicate identifier.
+    // oxlint-disable-next-line typescript/method-signature-style
+    timingSafeEqual(a: ArrayBuffer | ArrayBufferView, b: ArrayBuffer | ArrayBufferView): boolean;
+  }
+}
+
 // The hash, in base64, is 54 bytes: a 3-byte version ("v01"), a 16-byte salt, the iterations as 3
 // big-endian bytes, then the 32-byte PBKDF2-HMAC-SHA256 key.
 export async function pbkdfVerify(key: string, password: string) {
