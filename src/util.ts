@@ -8,36 +8,20 @@ import {
   jwtVerify,
 } from "jose";
 
+// The hash, in base64, is 54 bytes: a 3-byte version ("v01"), a 16-byte salt, the iterations as 3
+// big-endian bytes, then the 32-byte PBKDF2-HMAC-SHA256 key.
 export async function pbkdfVerify(key: string, password: string) {
-  return (
-    [
-      ...new Uint8Array(
-        await crypto.subtle.deriveBits(
-          {
-            name: "PBKDF2",
-            hash: "SHA-256",
-            // oxlint-disable-next-line typescript/no-misused-spread unicorn/no-useless-spread
-            salt: new Uint8Array([...atob(key).slice(3, 19)].map((ch) => ch.charCodeAt(0))),
-            iterations: parseInt(
-              // oxlint-disable-next-line typescript/no-misused-spread unicorn/no-useless-spread
-              [...atob(key).slice(19, 22)].map((ch) => ch.charCodeAt(0).toString(16)).join(""),
-              16,
-            ),
-          },
-          await crypto.subtle.importKey(
-            "raw",
-            new TextEncoder().encode(password),
-            "PBKDF2",
-            false,
-            ["deriveBits"],
-          ),
-          256,
-        ),
-      ),
-    ]
-      .map((byte) => String.fromCharCode(byte))
-      .join("") === atob(key).slice(22, 54)
+  const hash = Uint8Array.from(atob(key), (ch) => ch.charCodeAt(0));
+  const iterations = hash.length === 54 ? new DataView(hash.buffer).getUint32(18) & 0xff_ff_ff : 0;
+  if (iterations === 0) throw new Error("Malformed PBKDF2 hash");
+  const derived = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt: hash.subarray(3, 19), iterations },
+    await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, [
+      "deriveBits",
+    ]),
+    256,
   );
+  return crypto.subtle.timingSafeEqual(derived, hash.subarray(22));
 }
 
 export async function jwkVerifyMulti<J>(
