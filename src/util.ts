@@ -63,8 +63,9 @@ export async function jwkVerifyMulti<J>(
 
   const claims = (
     await jwtVerify<J>(token ?? "", JWKS, {
-      // EdDSA and Ed25519 (RFC 9864's name for it) for Ed25519 keys, which central-locking's tokens move to.
-      algorithms: ["RS256", "ES256", "EdDSA", "Ed25519"],
+      // RS256 for OIDC issuers such as Auth0. ES384 and ML-DSA-87 (FIPS 204) are CNSA's signatures:
+      // ECDSA on P-384 from 1.0, and the quantum-resistant ML-DSA from 2.0.
+      algorithms: ["RS256", "ES384", "ML-DSA-87"],
       audience: audiences,
     })
   ).payload;
