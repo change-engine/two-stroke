@@ -469,9 +469,11 @@ Deploys the worker to a Cloudflare environment with Sentry release tracking:
 
 1. Writes the version to `src/release.ts`
 2. Uploads secrets via `wrangler secret bulk`
-3. Creates and finalizes a Sentry release
+3. Creates and finalizes a Sentry release, and sets its commits
 4. Runs `wrangler deploy`
 5. Uploads sourcemaps to Sentry
+
+Needs `@sentry/cli` 4 or later (its command is `sentry`) and `SENTRY_AUTH_TOKEN`. The Sentry org and project are `SENTRY_ORG` and `SENTRY_PROJECT`, or when unset the repository's owner (`GITHUB_REPOSITORY_OWNER`) and the package's name.
 
 ### `api-types <urls>`
 
