@@ -63,9 +63,10 @@ export async function jwkVerifyMulti<J>(
 
   const claims = (
     await jwtVerify<J>(token ?? "", JWKS, {
-      // RS256 for OIDC issuers such as Auth0. ES384 and ML-DSA-87 (FIPS 204) are CNSA's signatures:
-      // ECDSA on P-384 from 1.0, and the quantum-resistant ML-DSA from 2.0.
-      algorithms: ["RS256", "ES384", "ML-DSA-87"],
+      // RS256 for OIDC issuers such as Auth0, and ES256 for issuers that still sign with it.
+      // ES384 and ML-DSA-87 (FIPS 204) are CNSA's signatures: ECDSA on P-384 from 1.0, and the
+      // quantum-resistant ML-DSA from 2.0. EdDSA is absent because it was never deployed.
+      algorithms: ["RS256", "ES256", "ES384", "ML-DSA-87"],
       audience: audiences,
     })
   ).payload;

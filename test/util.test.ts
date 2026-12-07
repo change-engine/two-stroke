@@ -54,16 +54,19 @@ describe("jwkVerifyMulti", () => {
       return { jwk, token };
     };
 
-  it.each(["ES384", "ML-DSA-87"])("accepts a %s token from a local key set", async (alg) => {
-    const { jwk, token } = await signed(alg, "c66c3682-c581-4586-b376-355355e6f2f8");
+  it.each(["ES256", "ES384", "ML-DSA-87"])(
+    "accepts a %s token from a local key set",
+    async (alg) => {
+      const { jwk, token } = await signed(alg, "c66c3682-c581-4586-b376-355355e6f2f8");
 
-    await expect(
-      jwkVerifyMulti(token, { [ISSUER]: { keys: [jwk] } }, [AUDIENCE]),
-    ).resolves.toMatchObject({ role: "dashboard", iss: ISSUER });
-  });
+      await expect(
+        jwkVerifyMulti(token, { [ISSUER]: { keys: [jwk] } }, [AUDIENCE]),
+      ).resolves.toMatchObject({ role: "dashboard", iss: ISSUER });
+    },
+  );
 
-  it.each(["ES256", "EdDSA"])("rejects a %s token, even from a key in the set", async (alg) => {
-    const { jwk, token } = await signed(alg, "listed");
+  it("rejects an EdDSA token, even from a key in the set", async () => {
+    const { jwk, token } = await signed("EdDSA", "listed");
 
     await expect(jwkVerifyMulti(token, { [ISSUER]: { keys: [jwk] } }, [AUDIENCE])).rejects.toThrow(
       '"alg" (Algorithm) Header Parameter value not allowed',
