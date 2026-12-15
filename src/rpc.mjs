@@ -5,13 +5,31 @@ import path from "node:path";
 import { cmd, output } from "./cmd.mjs";
 
 // Ecu writes it: each bound worker that serves RPC, with its repo and its name in each env.
-const DEFINITIONS = "src/rpc-definitions.json";
+export const DEFINITIONS = "src/rpc-definitions.json";
 
+const readIfExists = (file) => (fs.existsSync(file) ? fs.readFileSync(file, "utf8") : undefined);
+
+// Undefined when this worker binds to no worker that serves RPC.
 export function readDefinitions() {
-  return fs.existsSync(DEFINITIONS) ? JSON.parse(fs.readFileSync(DEFINITIONS, "utf8")) : {};
+  const text = readIfExists(DEFINITIONS);
+  return text === undefined ? undefined : JSON.parse(text);
 }
 
-export const copyPath = (worker) => `src/__definitions__/${worker}/rpc.d.ts`;
+// This worker's own contract, when it serves RPC.
+export const ownContract = () => readIfExists("src/rpc.d.ts");
+
+// The copy of a bound worker's contract that rpc-types wrote.
+export const copyOf = (worker) => readIfExists(`src/__definitions__/${worker}/rpc.d.ts`);
+
+// The tags of the versions of worker `name` live in `env`: more than one in a gradual rollout.
+export function liveTagsFromWrangler(env) {
+  const wrangler = (args) => JSON.parse(output("wrangler", [...args, "--json", "--env", env]));
+  return (name) =>
+    wrangler(["deployments", "status", "--name", name]).versions.map(
+      ({ version_id: id }) =>
+        wrangler(["versions", "view", id, "--name", name]).annotations?.["workers/tag"],
+    );
+}
 
 // The contract on the repo's default branch, through the developer's own git access.
 export function contractFromGit(repository) {
@@ -33,10 +51,10 @@ export function rpcTag(contract) {
 
 // The bound workers whose contract live in `env` is not the copy here.
 export function staleContracts(definitions, env, { readCopy, liveTags }) {
-  return Object.entries(definitions).flatMap(([worker, names]) => {
+  return Object.entries(definitions).flatMap(([worker, entry]) => {
     const copy = readCopy(worker);
     if (copy === undefined) return [{ worker, reason: "missing" }];
-    const live = liveTags(names[env]);
+    const live = liveTags(entry[env]);
     if (live.includes(undefined)) return [{ worker, reason: "untagged" }];
     return live.every((tag) => tag === rpcTag(copy)) ? [] : [{ worker, reason: "differs" }];
   });

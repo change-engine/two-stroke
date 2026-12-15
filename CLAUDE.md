@@ -17,6 +17,7 @@ All commands are exposed as bin scripts (no `npm run` prefix needed when install
 - **`pnpm dev`** — Local dev server via `wrangler dev`
 - **`pnpm deploy <env> <version>`** — Deploy with Sentry release tracking
 - **`pnpm api-types <url>`** — Generate TypeScript types from an OpenAPI endpoint
+- **`pnpm rpc-types`** — Copy the RPC contract (`src/rpc.d.ts`) of each worker in `src/rpc-definitions.json` into `src/__definitions__/<worker>/` and type the bindings to them. `deploy` checks each copy against the worker live in that env, and tags a worker that has `src/rpc.d.ts` with its contract's hash
 
 Arguments pass through to Vitest, e.g. `pnpm test test/index.test.ts` or `pnpm test --watch`.
 
@@ -29,6 +30,7 @@ Arguments pass through to Vitest, e.g. `pnpm test test/index.test.ts` or `pnpm t
 - **`open-api.ts`** — Generates OpenAPI 3.1.0 spec from registered routes; served at `/doc`.
 - **`test.ts`** — Test utilities: `setupTests()` (fetch mocking, OpenAPI client), `fakeJWK()` (RS256 test tokens), request recording helpers, `waitForQueue()`.
 - **`cmd.mjs`** — Shared utility for spawning subprocesses in bin scripts.
+- **`rpc.mjs`** — RPC contracts for `rpc-types` and `deploy`: the contract tag, the check of copies against live versions, and the copy itself. Types in `rpc.d.mts`.
 
 ### Request flow
 

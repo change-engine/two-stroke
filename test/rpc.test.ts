@@ -1,6 +1,19 @@
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { copyContracts, rpcTag, staleContracts } from "../src/rpc.mjs";
+
+import type { RpcDefinitions } from "../src/rpc.mjs";
+
+const REPOSITORY = "https://example.com/central-locking.git",
+  definitions: RpcDefinitions = {
+    "central-locking": {
+      repository: REPOSITORY,
+      local: "central-locking-local",
+      staging: "central-locking-staging",
+      prod: "central-locking",
+    },
+  };
 
 describe("rpcTag", () => {
   it("names a contract by its hash, the same each time", () => {
@@ -16,14 +29,6 @@ describe("rpcTag", () => {
 
 describe("staleContracts", () => {
   const CONTRACT = "export interface A {}\n",
-    definitions = {
-      "central-locking": {
-        repository: "https://example.com/central-locking.git",
-        local: "central-locking-local",
-        staging: "central-locking-staging",
-        prod: "central-locking",
-      },
-    },
     copies: Record<string, string | undefined> = { "central-locking": CONTRACT },
     readCopy = (worker: string) => copies[worker];
 
@@ -64,23 +69,22 @@ describe("staleContracts", () => {
 });
 
 describe("copyContracts", () => {
-  const definitions = {
-    "central-locking": {
-      repository: "https://example.com/central-locking.git",
-      local: "central-locking-local",
-      staging: "central-locking-staging",
-      prod: "central-locking",
-    },
-  };
+  let root: string;
+
+  beforeEach(() => {
+    root = fs.mkdtempSync(path.join(os.tmpdir(), "rpc-"));
+  });
+
+  afterEach(() => {
+    fs.rmSync(root, { recursive: true, force: true });
+  });
 
   it("copies each contract unchanged, with a config that names its worker in each env", () => {
-    const root = fs.mkdtempSync("/tmp/rpc-"),
-      // Unformatted on purpose: the copy must keep every byte, or its tag differs from the live one
-      contract = "export interface   A {}\r\n";
+    // Unformatted on purpose: the copy must keep every byte, or its tag differs from the live one
+    const contract = "export interface   A {}\r\n";
     copyContracts(definitions, {
       root,
-      contractOf: (repository) =>
-        repository === "https://example.com/central-locking.git" ? contract : "",
+      contractOf: (repository) => (repository === REPOSITORY ? contract : ""),
     });
     const dir = path.join(root, "src/__definitions__/central-locking");
 

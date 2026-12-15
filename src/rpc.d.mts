@@ -1,11 +1,16 @@
 /** The version tag of a worker deployed with this RPC contract (its src/rpc.d.ts). */
 export declare function rpcTag(contract: string): string;
 
-/** Each bound worker that serves RPC, as ecu writes it to src/rpc-definitions.json. */
-export type RpcDefinitions = Record<
-  string,
-  { repository: string; local: string; staging: string; prod: string }
->;
+/** A bound worker that serves RPC: its repo, which has the contract, and its name in each env. */
+export interface RpcWorker {
+  repository: string;
+  local: string;
+  staging: string;
+  prod: string;
+}
+
+/** Each bound worker that serves RPC, by name, as ecu writes it to src/rpc-definitions.json. */
+export type RpcDefinitions = Record<string, RpcWorker>;
 
 /** Why a copied contract is not the one live: another tag, no tag, or no copy. */
 export interface StaleContract {
