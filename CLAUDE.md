@@ -12,9 +12,9 @@ All commands are exposed as bin scripts (no `npm run` prefix needed when install
 
 - **`pnpm lint`** — oxlint (type-aware) + oxfmt check (fails on violations)
 - **`pnpm format`** — oxfmt write + oxlint fix
-- **`pnpm test`** — Builds with `cf-wrangler build`, then runs Vitest with Cloudflare Workers pool (Miniflare). Here it tests the fixture app in `src/fake.ts` via `test/index.test.ts`
-- **`pnpm type-check`** — `cf-wrangler build` + `tsc --noEmit`
-- **`pnpm dev`** — Local dev server via `cf-wrangler dev`
+- **`pnpm test`** — Builds with `cf build`, then runs Vitest with Cloudflare Workers pool (Miniflare). Here it tests the fixture app in `src/fake.ts` via `test/index.test.ts`
+- **`pnpm type-check`** — `cf build` + `cf workers types` + `tsc --noEmit`
+- **`pnpm dev`** — Local dev server via `cf dev` (the Cloudflare Vite plugin)
 - **`pnpm deploy <env> <version>`** — Deploy with Sentry release tracking
 - **`pnpm api-types <url>`** — Generate TypeScript types from an OpenAPI endpoint
 

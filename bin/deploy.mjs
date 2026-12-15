@@ -28,10 +28,10 @@ cmd(`sentry release create ${release} --finalize`, [], beforeDeploy);
 cmd(`sentry release set-commits ${release}`, [], beforeDeploy);
 
 // The mode picks the Worker from cloudflare.config.ts.
-cmd(`cf-wrangler build --mode ${env}`, [], beforeDeploy);
+cmd(`cf build --mode ${env}`, [], beforeDeploy);
 cmd(`cf deploy --prebuilt --mode ${env} --secrets-file /dev/stdin`);
 
-// The Worker cf deploys is the one wrangler built, as it is, so upload the sourcemaps from that build. --no-rewrite:
+// The Worker cf deploys is the one Vite built, as it is, so upload the sourcemaps from that build. --no-rewrite:
 // the files are already deployed, so injecting debug IDs now would make the uploaded files differ from the deployed
 // ones. --no-wait: don't fail a deploy that has already gone out on Sentry's processing.
 cmd(

@@ -6,5 +6,5 @@
     "oxlint.config.mjs",
     "oxfmt.config.mjs"
   ],
-  "ignoreDependencies": ["miniflare", "wrangler"]
+  "ignoreDependencies": ["miniflare"]
 }

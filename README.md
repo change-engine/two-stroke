@@ -465,13 +465,13 @@ Two-stroke provides executable bin scripts. In consuming projects, these are ava
 
 ### `dev`
 
-Starts a local development server via `cf-wrangler dev`.
+Starts the Worker's local development server with `cf dev`, passing on its arguments.
 
-The Worker is configured in `cloudflare.config.ts`, whose mode (`--mode`) picks the deployment, and wrangler's own settings, such as the dev server's port, are in `wrangler.config.ts`. `cf` hands a Worker without the Cloudflare Vite plugin to wrangler to build and to run in dev, through wrangler's `cf-wrangler`. The scripts call `cf-wrangler` directly, as `cf build` and `cf dev` would run Vite, which a Worker has for Vitest. Add `.cloudflare` to `.gitignore`, and `.cloudflare/types/index.d.ts` to the tsconfig's `types`.
+The Worker is configured in `cloudflare.config.ts`, whose mode (`--mode`) picks the deployment. `cf` builds and serves it with the Cloudflare Vite plugin, so a Worker has a `vite.config.ts` with `cloudflare()` among its plugins, where the dev server's port goes (`server.port`). Vitest reads `vitest.config.ts` instead, so the plugin stays out of the tests. A frontend built apart can be Vite's `publicDir`, which becomes the Worker's static assets. Add `.cloudflare` to `.gitignore`, and `.cloudflare/types/index.d.ts` to the tsconfig's `types`.
 
 ### `test`
 
-Builds the worker with `cf-wrangler build`, generates TypeScript types from the OpenAPI spec into `test/api.d.ts`, then runs `vitest`. Passes all arguments through to vitest (e.g. `test --watch`, `test src/users.test.ts`).
+Builds the worker with `cf build`, generates TypeScript types from the OpenAPI spec into `test/api.d.ts`, then runs `vitest`. Passes all arguments through to vitest (e.g. `test --watch`, `test src/users.test.ts`).
 
 ### `lint`
 
@@ -483,7 +483,7 @@ Runs [oxfmt](https://oxc.rs/docs/guide/usage/formatter) to format files, followe
 
 ### `type-check`
 
-Runs `cf-wrangler build`, which also generates `Env` and the runtime types, followed by `tsc --noEmit`.
+Runs `cf build`, to find what only bundling finds, and `cf workers types`, which generates `Env` and the runtime types, followed by `tsc --noEmit`.
 
 ### `deploy <env> <version>`
 
@@ -491,9 +491,9 @@ Deploys the worker to a Cloudflare environment with Sentry release tracking:
 
 1. Writes the version to `src/release.ts`
 2. Creates and finalizes a Sentry release, and sets its commits
-3. Builds with `cf-wrangler build --mode <env>`
+3. Builds with `cf build --mode <env>`
 4. Deploys that build with `cf deploy --prebuilt`, uploading the secrets it reads as JSON on stdin with the new version
-5. Uploads the build's sourcemaps to Sentry: `wrangler.config.ts` needs `uploadSourceMaps: true` for the build to have them
+5. Uploads the build's sourcemaps to Sentry: the Vite plugin writes them
 
 Needs `@sentry/cli` 4 or later (its command is `sentry`) and `SENTRY_AUTH_TOKEN`. The Sentry org and project are `SENTRY_ORG` and `SENTRY_PROJECT`, or when unset the repository's owner (`GITHUB_REPOSITORY_OWNER`) and the package's name.
 
@@ -508,7 +508,7 @@ Uploads files from `dist/` to a Cloudflare KV namespace. Used for serving static
 - `bulk entry index.html` — uploads only the entry file (with `nocache` cache control)
 - `bulk rest index.html` — uploads everything except the entry file (with immutable cache control)
 
-Requires `NAMESPACE` and `DOMAIN` environment variables.
+Requires `NAMESPACE` and `DOMAIN` environment variables, and `wrangler`, whose `kv bulk put` uploads the files: `cf kv keys bulk-put` takes its JSON only as an argument, which can't hold a bundle.
 
 ### `check-remotes`
 
