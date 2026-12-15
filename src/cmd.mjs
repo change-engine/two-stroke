@@ -11,3 +11,14 @@ export function cmd(program, args = []) {
   if (status) process.exit(status);
   if (error) throw error;
 }
+
+// Runs a program and gives its output unchanged. Exits as cmd does when it fails.
+export function output(program, args = []) {
+  const { error, status, stdout } = spawnSync(program, args, {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+  if (status) process.exit(status);
+  if (error) throw error;
+  return stdout;
+}

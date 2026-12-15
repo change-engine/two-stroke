@@ -473,11 +473,17 @@ Deploys the worker to a Cloudflare environment with Sentry release tracking:
 4. Runs `wrangler deploy`
 5. Uploads sourcemaps to Sentry
 
+Before step 1, it stops if a contract copied by `rpc-types` is not the contract of the worker live in that env. A worker with `src/rpc.d.ts` tags each version with that contract's hash for this check, so deploy it with this two-stroke before the workers that bind to it.
+
 Needs `@sentry/cli` 4 or later (its command is `sentry`) and `SENTRY_AUTH_TOKEN`. The Sentry org and project are `SENTRY_ORG` and `SENTRY_PROJECT`, or when unset the repository's owner (`GITHUB_REPOSITORY_OWNER`) and the package's name.
 
 ### `api-types <urls>`
 
 Generates TypeScript type definitions from live OpenAPI endpoints. Accepts a comma-separated list of service URLs. Fetches `/doc` from each, converts to TypeScript via `openapi-typescript`, and writes definition files to `src/__definitions__/`.
+
+### `rpc-types`
+
+For a worker that calls other workers' RPC methods through a service binding to their `RpcEntrypoint`. Reads `src/rpc-definitions.json` (ecu writes it: each worker's repo and its name in each env), copies each worker's `src/rpc.d.ts` with your own git access into `src/__definitions__/<worker>/`, with a config that names the worker, and runs `wrangler types` with those configs so each binding is typed from its contract. Commit the copies: `deploy` checks them.
 
 ### `bulk <entry|rest> <entryfile>`
 

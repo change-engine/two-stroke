@@ -137,7 +137,15 @@ export default defineConfig({
       },
     },
     {
-      files: ["bin/*.mjs", "federation.mjs", "src/cmd.mjs", "src/openapi-typescript.mjs"],
+      files: [
+        "bin/*.mjs",
+        "federation.mjs",
+        "src/cmd.mjs",
+        "src/openapi-typescript.mjs",
+        "src/rpc.mjs",
+        // Runs src/rpc.mjs, which the commands run in Node, in the workers pool's Node APIs
+        "test/rpc.test.ts",
+      ],
       rules: {
         "import/no-nodejs-modules": "off",
         "prefer-destructuring": "off",

@@ -11,5 +11,6 @@ export default defineConfig({
       "unknown",
     ],
   },
-  ignorePatterns: ["worker-configuration.d.ts", "wrangler.jsonc"],
+  // A copied RPC contract must keep its bytes, or its tag is not the live one's (rpc-types).
+  ignorePatterns: ["worker-configuration.d.ts", "wrangler.jsonc", "**/__definitions__/**"],
 });

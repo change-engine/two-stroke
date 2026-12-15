@@ -15,6 +15,7 @@
     "dev": "./bin/dev.mjs",
     "format": "./bin/format.mjs",
     "lint": "./bin/lint.mjs",
+    "rpc-types": "./bin/rpc-types.mjs",
     "test": "./bin/test.mjs",
     "type-check": "./bin/type-check.mjs"
   },
