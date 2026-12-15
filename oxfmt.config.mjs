@@ -11,5 +11,6 @@ export default defineConfig({
       "unknown",
     ],
   },
-  ignorePatterns: ["worker-configuration.d.ts", "wrangler.jsonc"],
+  // Ecu writes the Workers' cloudflare.config.ts and vite.config.ts.
+  ignorePatterns: ["cloudflare.config.ts", "vite.config.ts"],
 });

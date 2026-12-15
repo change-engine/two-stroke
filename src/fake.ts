@@ -1,7 +1,7 @@
 import { z } from "zod/v4";
 import { twoStroke } from ".";
 
-const app = twoStroke<Env>("fake", "0.1");
+const app = twoStroke("fake", "0.1");
 
 app.get(app.noAuth, "/hello/{name}", z.object({ hello: z.string() }), async ({ params }) => ({
   body: { hello: params.name },

@@ -4,22 +4,89 @@ import { openAPI } from "./open-api";
 import { type Handler, type Route } from "./types";
 import { jwkVerifyMulti, pbkdfVerify } from "./util";
 
-import type { JSONWebKeySet } from "jose";
+import type { JSONWebKeySet, JWTPayload } from "jose";
 import type { ZodObject, ZodSafeParseResult, ZodType } from "zod/v4";
+
+type Auth<A> = Route<A>["auth"];
+
+/** The vars of Env that hold a string in every mode, as a token's issuer or audience, or a key's hash, does. */
+type StringVar = { [K in keyof Env]-?: Env[K] extends string ? K : never }[keyof Env];
+
+/**
+ * A Worker's handlers, and the methods that register its routes and other events. Its type is declared rather than
+ * inferred: cf infers Env from cloudflare.config.ts, which imports the Worker's entry module, so the type of what that
+ * module exports can't be inferred from code that reads Env.
+ */
+export interface TwoStroke {
+  fetch: (
+    req: Request<unknown, IncomingRequestCfProperties>,
+    env: Env,
+    context: ExecutionContext,
+  ) => Promise<Response>;
+  queue: (batch: MessageBatch, env: Env, context: ExecutionContext) => Promise<void>;
+  scheduled: (event: ScheduledController, env: Env, context: ExecutionContext) => Promise<void>;
+  email: (message: ForwardableEmailMessage, env: Env, context: ExecutionContext) => Promise<void>;
+  emailHandler: (
+    handler: (c: { env: Env; message: ForwardableEmailMessage; sentry: Toucan }) => Promise<void>,
+  ) => void;
+  schedule: (cron: string, handler: (c: { env: Env; sentry: Toucan }) => Promise<void>) => void;
+  noAuth: () => Promise<null>;
+  pbkdf: (k: StringVar, customHeaderName?: string) => Auth<void>;
+  jwt: <J>(k: StringVar, ak: StringVar) => Auth<JWTPayload & J>;
+  queueHandler: <I extends ZodType>(
+    input: I,
+    handler: (c: {
+      env: Env;
+      batch: MessageBatch<z.input<I>>;
+      sentry: Toucan;
+      parsedBatch: ZodSafeParseResult<z.output<I>>[];
+    }) => Promise<void>,
+  ) => void;
+  put: <I extends ZodType | undefined, O extends ZodType, A, P extends string>(
+    auth: Auth<A>,
+    path: P,
+    input: I,
+    output: O,
+    handler: Handler<I, O, A, P>,
+    params?: ZodObject,
+  ) => void;
+  post: <I extends ZodType | undefined, O extends ZodType, A, P extends string>(
+    auth: Auth<A>,
+    path: P,
+    input: I,
+    output: O,
+    handler: Handler<I, O, A, P>,
+    params?: ZodObject,
+  ) => void;
+  get: <O extends ZodType, A, P extends string>(
+    auth: Auth<A>,
+    path: P,
+    output: O,
+    handler: Handler<undefined, O, A, P>,
+    params?: ZodObject,
+  ) => void;
+  delete: <O extends ZodType, A, P extends string>(
+    auth: Auth<A>,
+    path: P,
+    output: O,
+    handler: Handler<undefined, O, A, P>,
+    params?: ZodObject,
+  ) => void;
+}
 
 const noAuth = async () => null;
 
 const escapeRegex = (str: string) => str.replace(/(?<seg>[.*+?^=!:$()|[\]\\])/g, String.raw`\$&`);
 
-export function twoStroke<T>(
+export function twoStroke(
   title: string,
   release: string,
   origin?: (o: string | null) => string,
-) {
+): TwoStroke {
   // oxlint-disable-next-line typescript/no-explicit-any -- the queue handler is registered later with its own message type
-  let _queue: (c: { batch: MessageBatch<any>; env: T; sentry: Toucan }) => Promise<void>;
+  let _queue: (c: { batch: MessageBatch<any>; env: Env; sentry: Toucan }) => Promise<void>;
   // oxlint-disable-next-line typescript/no-explicit-any -- routes with different claims types share one list
-  const routes: Route<T, any>[] = [];
+  const routes: Route<any>[] = [];
   routes.push({
     auth: noAuth,
     method: "GET",
@@ -29,18 +96,11 @@ export function twoStroke<T>(
     handler: openAPI(title, release, noAuth, routes),
   });
   const crons: {
-    [cron: string]: (c: { env: T; sentry: Toucan }) => Promise<void>;
+    [cron: string]: (c: { env: Env; sentry: Toucan }) => Promise<void>;
   } = {};
-  let _email: (c: { message: ForwardableEmailMessage; env: T; sentry: Toucan }) => Promise<void>;
+  let _email: (c: { message: ForwardableEmailMessage; env: Env; sentry: Toucan }) => Promise<void>;
   return {
-    async fetch(
-      req: Request,
-      env: T & {
-        readonly SENTRY_DSN: string;
-        readonly SENTRY_ENVIRONMENT: string;
-      },
-      context: ExecutionContext,
-    ): Promise<Response> {
+    async fetch(req: Request, env: Env, context: ExecutionContext): Promise<Response> {
       const defaultHeaders = {
         Vary: "Origin",
         "Access-Control-Allow-Origin": origin
@@ -227,14 +287,7 @@ export function twoStroke<T>(
         });
       }
     },
-    async queue(
-      batch: MessageBatch,
-      env: T & {
-        readonly SENTRY_DSN: string;
-        readonly SENTRY_ENVIRONMENT: string;
-      },
-      context: ExecutionContext,
-    ) {
+    async queue(batch: MessageBatch, env: Env, context: ExecutionContext) {
       const sentry = new Toucan({
         dsn: env.SENTRY_DSN,
         context,
@@ -242,20 +295,13 @@ export function twoStroke<T>(
         release,
       });
       try {
-        return await _queue({ batch, env, sentry });
+        await _queue({ batch, env, sentry });
       } catch (error) {
         console.warn(error);
         sentry.captureException(error);
       }
     },
-    async scheduled(
-      event: ScheduledController,
-      env: T & {
-        readonly SENTRY_DSN: string;
-        readonly SENTRY_ENVIRONMENT: string;
-      },
-      context: ExecutionContext,
-    ) {
+    async scheduled(event: ScheduledController, env: Env, context: ExecutionContext) {
       const sentry = new Toucan({
         dsn: env.SENTRY_DSN,
         context,
@@ -273,14 +319,7 @@ export function twoStroke<T>(
         sentry.captureException(error);
       }
     },
-    async email(
-      message: ForwardableEmailMessage,
-      env: T & {
-        readonly SENTRY_DSN: string;
-        readonly SENTRY_ENVIRONMENT: string;
-      },
-      context: ExecutionContext,
-    ) {
+    async email(message: ForwardableEmailMessage, env: Env, context: ExecutionContext) {
       const sentry = new Toucan({
         dsn: env.SENTRY_DSN,
         context,
@@ -295,35 +334,29 @@ export function twoStroke<T>(
       }
     },
     emailHandler(
-      handler: (c: { env: T; message: ForwardableEmailMessage; sentry: Toucan }) => Promise<void>,
+      handler: (c: { env: Env; message: ForwardableEmailMessage; sentry: Toucan }) => Promise<void>,
     ) {
       _email = handler;
     },
-    schedule(cron: string, handler: (c: { env: T; sentry: Toucan }) => Promise<void>) {
+    schedule(cron: string, handler: (c: { env: Env; sentry: Toucan }) => Promise<void>) {
       crons[cron] = handler;
     },
     noAuth,
     pbkdf:
-      (k: keyof T, customHeaderName = "Authorization") =>
-      async ({ req, env }: { req: Request; env: T }) => {
+      (k: StringVar, customHeaderName = "Authorization") =>
+      async ({ req, env }: { req: Request; env: Env }) => {
         const [scheme, token] = (req.headers.get(customHeaderName) ?? " ").split(" ");
-        if (
-          (scheme === "token" || scheme === "Bearer") &&
-          // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-          (await pbkdfVerify(env[k] as string, token ?? ""))
-        )
+        if ((scheme === "token" || scheme === "Bearer") && (await pbkdfVerify(env[k], token ?? "")))
           return;
         throw new Error("Invalid");
       },
     jwt:
-      <J>(k: keyof T, ak: keyof T) =>
-      async ({ req, env }: { req: Request; env: T }) => {
+      <J>(k: StringVar, ak: StringVar) =>
+      async ({ req, env }: { req: Request; env: Env }) => {
         const [scheme, token] = (req.headers.get("Authorization") ?? " ").split(" ");
         if (scheme === "Bearer") {
-          // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-          const rawIssuer = env[k] as string;
-          // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-          const rawAudience = env[ak] as string;
+          const rawIssuer = env[k];
+          const rawAudience = env[ak];
           const issuer = rawIssuer.startsWith("{")
             ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion
               (JSON.parse(rawIssuer) as Record<string, JSONWebKeySet | true>)
@@ -343,7 +376,7 @@ export function twoStroke<T>(
     queueHandler<I extends ZodType>(
       input: I,
       handler: (c: {
-        env: T;
+        env: Env;
         batch: MessageBatch<z.input<I>>;
         sentry: Toucan;
         parsedBatch: ZodSafeParseResult<z.output<I>>[];
@@ -355,7 +388,7 @@ export function twoStroke<T>(
         sentry,
       }: {
         batch: MessageBatch<z.input<I>>;
-        env: T;
+        env: Env;
         sentry: Toucan;
       }) => {
         const parsedBatch = batch.messages.map((message) => {
@@ -370,11 +403,11 @@ export function twoStroke<T>(
       };
     },
     put<I extends ZodType | undefined, O extends ZodType, A, P extends string>(
-      auth: Route<T, A>["auth"],
+      auth: Route<A>["auth"],
       path: P,
       input: I,
       output: O,
-      handler: Handler<T, I, O, A, P>,
+      handler: Handler<I, O, A, P>,
       params?: ZodObject,
     ) {
       routes.push({
@@ -392,11 +425,11 @@ export function twoStroke<T>(
     },
 
     post<I extends ZodType | undefined, O extends ZodType, A, P extends string>(
-      auth: Route<T, A>["auth"],
+      auth: Route<A>["auth"],
       path: P,
       input: I,
       output: O,
-      handler: Handler<T, I, O, A, P>,
+      handler: Handler<I, O, A, P>,
       params?: ZodObject,
     ) {
       routes.push({
@@ -414,10 +447,10 @@ export function twoStroke<T>(
     },
 
     get<O extends ZodType, A, P extends string>(
-      auth: Route<T, A>["auth"],
+      auth: Route<A>["auth"],
       path: P,
       output: O,
-      handler: Handler<T, undefined, O, A, P>,
+      handler: Handler<undefined, O, A, P>,
       params?: ZodObject,
     ) {
       routes.push({
@@ -433,10 +466,10 @@ export function twoStroke<T>(
       });
     },
     delete<O extends ZodType, A, P extends string>(
-      auth: Route<T, A>["auth"],
+      auth: Route<A>["auth"],
       path: P,
       output: O,
-      handler: Handler<T, undefined, O, A, P>,
+      handler: Handler<undefined, O, A, P>,
       params?: ZodObject,
     ) {
       routes.push({

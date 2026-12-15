@@ -1,6 +1,6 @@
 {
   "name": "two-stroke",
-  "version": "8.17.0",
+  "version": "9.0.0",
   "description": "Simple Cloudflare Worker framework.",
   "license": "MIT",
   "repository": {
@@ -40,36 +40,46 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.0.3",
     "@cloudflare/vitest-plugin": "^1.11.3",
     "@types/node": "^26.6.12",
+    "cf": "^1.1.0",
     "knip": "^6.55.0",
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
     "oxlint-tsgolint": "^7.0.2009",
-    "vitest": "^5.1.2",
-    "wrangler": "^4.173.1"
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
   },
   "peerDependencies": {
+    "@cloudflare/vite-plugin": ">=2.0.0",
     "@cloudflare/vitest-plugin": ">=1.4.0",
     "@sentry/cli": ">=4.0.0",
+    "cf": ">=1.1.0",
     "miniflare": "^5.20261127.1-beta",
     "oxfmt": ">=0.58.0",
     "oxlint": ">=1.73.0",
     "oxlint-tsgolint": ">=0.24.0",
-    "vitest": "^4 || ^5",
-    "wrangler": ">=3"
+    "vite": "^7 || ^8",
+    "vitest": "^4 || ^5"
   },
   "peerDependenciesMeta": {
+    "@cloudflare/vite-plugin": {
+      "optional": true
+    },
     "@cloudflare/vitest-plugin": {
       "optional": true
     },
     "@sentry/cli": {
       "optional": true
     },
+    "cf": {
+      "optional": true
+    },
     "miniflare": {
       "optional": true
     },
-    "wrangler": {
+    "vite": {
       "optional": true
     }
   },

@@ -11,7 +11,11 @@
     "skipLibCheck": true,
     "strict": true,
     "target": "ESNext",
-    "types": ["./worker-configuration.d.ts", "vitest/globals", "@cloudflare/vitest-plugin/types"],
+    "types": [
+      "./.cloudflare/types/index.d.ts",
+      "vitest/globals",
+      "@cloudflare/vitest-plugin/types"
+    ],
     "verbatimModuleSyntax": true
   },
   "exclude": ["../../dist", "oxfmt.config.ts", "oxlint.config.ts"]

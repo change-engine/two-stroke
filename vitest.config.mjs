@@ -1,16 +1,11 @@
 import { cloudflareTest } from "@cloudflare/vitest-plugin";
 import { configDefaults, defineConfig } from "vitest/config";
 
-export function vitestConfig({ environment = "test", miniflare } = {}) {
+export function vitestConfig({ miniflare } = {}) {
   return defineConfig({
     plugins: [
-      cloudflareTest({
-        wrangler: {
-          configPath: "./wrangler.jsonc",
-          environment,
-        },
-        miniflare,
-      }),
+      // Cloudflare.config.ts, in Vitest's mode: "test" unless --mode says otherwise.
+      cloudflareTest({ config: true, miniflare }),
     ],
     test: {
       // A log from another I/O context (queue handler, waitUntil) can deadlock the run after the

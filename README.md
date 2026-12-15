@@ -14,11 +14,7 @@ npm install two-stroke
 import { twoStroke } from "two-stroke";
 import { z } from "zod/v4";
 
-type MyEnv = {
-  MY_KV: KVNamespace;
-};
-
-const app = twoStroke<MyEnv>("My API", "1.0.0");
+const app = twoStroke("My API", "1.0.0");
 
 app.get(app.noAuth, "/hello", z.object({ message: z.string() }), async () => ({
   body: { message: "Hello, World!" },
@@ -29,9 +25,23 @@ export default app;
 
 The `twoStroke` function returns an object that directly satisfies the Cloudflare Workers `ExportedHandler` interface — export it as `default` and it handles `fetch`, `queue`, `scheduled`, and `email` events.
 
+### The entry module
+
+`cloudflare.config.ts` imports the Worker's entry module (`import * as entrypoint from "./src/index" with { type: "cf-worker" }`), which types `exports` and `ctx.exports` from it, and `cf` infers `Env` from that config. So the type of anything the entry module exports can't be inferred from code that reads `Env`: TypeScript reports the loop as `'default' implicitly has type 'any'` (TS7022) or a type that `circularly references itself` (TS2615) in `cloudflare.config.ts`. Export only what the runtime calls, with declared types: the `TwoStroke` app, or a handler declared as `ExportedHandler<Env>`, and the Durable Object classes, whose methods declare their return types. Keep everything else unexported.
+
+```typescript
+const worker: ExportedHandler<Env> = {
+  ...app,
+  fetch: async (req, env, ctx): Promise<Response> => app.fetch(req, env, ctx),
+};
+export default worker;
+```
+
+A Worker reaches its own Durable Objects through `ctx.exports` (or `exports` from `cloudflare:workers`) rather than an `env` binding.
+
 ## API Reference
 
-### `twoStroke<T>(title, release, origin?)`
+### `twoStroke(title, release, origin?)`
 
 Creates a new application instance.
 
@@ -41,9 +51,19 @@ Creates a new application instance.
 | `release` | `string`                             | Release version, used for Sentry and OpenAPI.                                                                                                                                         |
 | `origin`  | `(origin: string \| null) => string` | Optional. Returns the `Access-Control-Allow-Origin` value for a given request origin. If omitted, defaults to `"*"`. In staging environments, `localhost` origins are always allowed. |
 
-The environment type `T` must extend `Env`, which allows values of type `string`, `Queue`, `KVNamespace`, `R2Bucket`, `D1Database`, `Fetcher`, `Hyperdrive`, `DurableObjectNamespace`, `Vectorize`, or `ImagesBinding`.
+Handlers get the Worker's `Env`, which `cf` generates from `cloudflare.config.ts`. To add a value the runtime puts there that the config doesn't declare, extend `Cloudflare.Env`:
 
-Every environment must also include `SENTRY_DSN` and `SENTRY_ENVIRONMENT` string bindings. These are used automatically to initialize Sentry on every request, queue batch, scheduled event, and email.
+```typescript
+declare global {
+  namespace Cloudflare {
+    interface Env {
+      OAUTH_PROVIDER: OAuthHelpers;
+    }
+  }
+}
+```
+
+Every mode's environment must include `SENTRY_DSN` and `SENTRY_ENVIRONMENT` string bindings. These are used automatically to initialize Sentry on every request, queue batch, scheduled event, and email.
 
 Returns an object with the following methods:
 
@@ -156,10 +176,10 @@ app.get(app.noAuth, "/public", outputSchema, handler);
 
 PBKDF2 key verification. Validates a `Bearer` or `token` scheme credential against a hashed secret stored in the environment. The `claims` value is `void`.
 
-| Parameter          | Type      | Description                                                                       |
-| ------------------ | --------- | --------------------------------------------------------------------------------- |
-| `key`              | `keyof T` | Environment binding name containing the PBKDF2 hash.                              |
-| `customHeaderName` | `string`  | Optional. Header name to read the credential from. Defaults to `"Authorization"`. |
+| Parameter          | Type        | Description                                                                       |
+| ------------------ | ----------- | --------------------------------------------------------------------------------- |
+| `key`              | `StringVar` | Name of the string var holding the PBKDF2 hash.                                   |
+| `customHeaderName` | `string`    | Optional. Header name to read the credential from. Defaults to `"Authorization"`. |
 
 ```typescript
 app.get(app.pbkdf("API_KEY_HASH"), "/protected", outputSchema, handler);
@@ -172,10 +192,10 @@ app.get(app.pbkdf("API_KEY_HASH", "X-Api-Key"), "/protected", outputSchema, hand
 
 JWT verification using JWK (JSON Web Keys). Fetches the OIDC configuration and JWKS from the issuer URL, then verifies the token. The `claims` value is typed as `J`.
 
-| Parameter  | Type      | Description                                                |
-| ---------- | --------- | ---------------------------------------------------------- |
-| `key`      | `keyof T` | Environment binding name containing the issuer URL.        |
-| `audience` | `keyof T` | Environment binding name containing the expected audience. |
+| Parameter  | Type        | Description                                           |
+| ---------- | ----------- | ----------------------------------------------------- |
+| `key`      | `StringVar` | Name of the string var holding the issuer URL.        |
+| `audience` | `StringVar` | Name of the string var holding the expected audience. |
 
 ```typescript
 type Claims = { sub: string; email: string };
@@ -250,10 +270,10 @@ All other properties on `config` are forwarded to the Cloudflare `Queue.send()` 
 
 Registers a cron-triggered handler. Multiple schedules can be registered.
 
-| Parameter | Type                                    | Description                                                |
-| --------- | --------------------------------------- | ---------------------------------------------------------- |
-| `cron`    | `string`                                | Cron expression (must match a trigger in `wrangler.toml`). |
-| `handler` | `(c: { env, sentry }) => Promise<void>` | Async function to run on schedule.                         |
+| Parameter | Type                                    | Description                                                                 |
+| --------- | --------------------------------------- | --------------------------------------------------------------------------- |
+| `cron`    | `string`                                | Cron expression (must match a scheduled trigger in `cloudflare.config.ts`). |
+| `handler` | `(c: { env, sentry }) => Promise<void>` | Async function to run on schedule.                                          |
 
 ```typescript
 app.schedule("0 * * * *", async ({ env, sentry }) => {
@@ -324,20 +344,20 @@ Two-stroke exports testing utilities from `two-stroke/test` designed for use wit
 
 ### Vitest config
 
-`two-stroke/vitest.config.mjs` is a stock config: the Workers pool reading the `test` environment of `wrangler.jsonc`, globals, console interception off (it can deadlock the run, [workers-sdk#15719](https://github.com/cloudflare/workers-sdk/issues/15719)), a 30s test timeout, and Vitest's default excludes plus `.claude/worktrees/**`. Use it as-is:
+`two-stroke/vitest.config.mjs` is a stock config: the Workers pool reading `cloudflare.config.ts` in Vitest's mode (`test`, or what `--mode` gives), globals, console interception off (it can deadlock the run, [workers-sdk#15719](https://github.com/cloudflare/workers-sdk/issues/15719)), a 30s test timeout, and Vitest's default excludes plus `.claude/worktrees/**`. Use it as-is:
 
 ```typescript
 // vitest.config.ts
 export { default } from "two-stroke/vitest.config.mjs";
 ```
 
-The pool plugin's options can't be changed once it is built, so to pick a different Wrangler environment (`""` for the top level) or pass Miniflare options, build the config with `vitestConfig()` instead:
+The pool plugin's options can't be changed once it is built, so to pass Miniflare options, build the config with `vitestConfig()` instead:
 
 ```typescript
 import { vitestConfig } from "two-stroke/vitest.config.mjs";
 import * as serviceBindings from "./test/service-mocks.ts";
 
-export default vitestConfig({ environment: "staging", miniflare: { serviceBindings } });
+export default vitestConfig({ miniflare: { serviceBindings } });
 ```
 
 Extend either with `mergeConfig`, which appends arrays such as `exclude` rather than replacing them:
@@ -445,15 +465,17 @@ Two-stroke provides executable bin scripts. In consuming projects, these are ava
 
 ### `dev`
 
-Starts a local development server via `wrangler dev`.
+Starts the Worker's local development server with `cf dev`, passing on its arguments.
+
+The Worker is configured in `cloudflare.config.ts`, whose mode (`--mode`) picks the deployment. `cf` builds and serves it with the Cloudflare Vite plugin, so a Worker has a `vite.config.ts` with `cloudflare()` among its plugins, where the dev server's port goes (`server.port`). Vitest reads `vitest.config.ts` instead, so the plugin stays out of the tests. A frontend built apart can be Vite's `publicDir`, which becomes the Worker's static assets. Add `.cloudflare` to `.gitignore`, and `.cloudflare/types/index.d.ts` to the tsconfig's `types`.
 
 ### `test`
 
-Builds the worker with `wrangler deploy --dry-run`, generates TypeScript types from the OpenAPI spec into `test/api.d.ts`, then runs `vitest`. Passes all arguments through to vitest (e.g. `test --watch`, `test src/users.test.ts`).
+Builds the worker with `cf build`, generates TypeScript types from the OpenAPI spec into `test/api.d.ts`, then runs `vitest`. Passes all arguments through to vitest (e.g. `test --watch`, `test src/users.test.ts`).
 
 ### `lint`
 
-Runs [oxlint](https://oxc.rs/docs/guide/usage/linter) (type-aware, with unused disable directives reported as errors) followed by `oxfmt --check`. Fails on any violation. If the project has a `wrangler.jsonc`, it first checks that `worker-configuration.d.ts` is up to date with `wrangler types --check`.
+Runs [oxlint](https://oxc.rs/docs/guide/usage/linter) (type-aware, with unused disable directives reported as errors) followed by `oxfmt --check`. Fails on any violation. If the project has a `cloudflare.config.ts`, it first generates `Env` and the runtime types from it with `cf workers types`, as the type-aware rules read them.
 
 ### `format`
 
@@ -461,17 +483,17 @@ Runs [oxfmt](https://oxc.rs/docs/guide/usage/formatter) to format files, followe
 
 ### `type-check`
 
-Runs `wrangler deploy --dry-run --outdir=dist` followed by `tsc --noEmit`.
+Runs `cf build`, to find what only bundling finds, and `cf workers types`, which generates `Env` and the runtime types, followed by `tsc --noEmit`.
 
 ### `deploy <env> <version>`
 
 Deploys the worker to a Cloudflare environment with Sentry release tracking:
 
 1. Writes the version to `src/release.ts`
-2. Uploads secrets via `wrangler secret bulk`
-3. Creates and finalizes a Sentry release, and sets its commits
-4. Runs `wrangler deploy`
-5. Uploads sourcemaps to Sentry
+2. Creates and finalizes a Sentry release, and sets its commits
+3. Builds with `cf build --mode <env>`
+4. Deploys that build with `cf deploy --prebuilt`, uploading the secrets it reads as JSON on stdin with the new version
+5. Uploads the build's sourcemaps to Sentry: the Vite plugin writes them
 
 Needs `@sentry/cli` 4 or later (its command is `sentry`) and `SENTRY_AUTH_TOKEN`. The Sentry org and project are `SENTRY_ORG` and `SENTRY_PROJECT`, or when unset the repository's owner (`GITHUB_REPOSITORY_OWNER`) and the package's name.
 
@@ -486,7 +508,7 @@ Uploads files from `dist/` to a Cloudflare KV namespace. Used for serving static
 - `bulk entry index.html` — uploads only the entry file (with `nocache` cache control)
 - `bulk rest index.html` — uploads everything except the entry file (with immutable cache control)
 
-Requires `NAMESPACE` and `DOMAIN` environment variables.
+Requires `NAMESPACE` and `DOMAIN` environment variables, and `cf`, authenticated with `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Each file is its own `cf kv keys put --file`: `cf kv keys bulk-put` takes its JSON only as an argument, which can't hold a bundle.
 
 ### `check-remotes`
 

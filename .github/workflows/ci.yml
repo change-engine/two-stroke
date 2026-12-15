@@ -17,6 +17,9 @@ jobs:
 
       - uses: ./.github/actions/install
 
+      # Env and the runtime types, which oxlint's type-aware rules and tsc read: generated, not committed.
+      - run: pnpm cf workers types
+
       - run: pnpm oxlint
 
       - run: pnpm oxfmt --check
