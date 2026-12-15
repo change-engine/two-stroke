@@ -30,9 +30,9 @@
   "dependencies": {
     "@msw/cloudflare": "^0.2.0",
     "@typescript/typescript6": "^6.0.2",
-    "jose": "^6.2.19",
+    "jose": "^6.3.1",
     "mime": "^4.1.2",
-    "msw": "^3.0.8",
+    "msw": "^3.0.10",
     "openapi-fetch": "^0.17.0",
     "openapi-typescript": "^7.13.0",
     "toucan-js": "^4.1.1",
@@ -40,14 +40,14 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "^1.10.3",
-    "@types/node": "^26.6.11",
-    "knip": "^6.51.1",
-    "oxfmt": "^0.81.0",
-    "oxlint": "^1.96.0",
+    "@cloudflare/vitest-plugin": "^1.11.3",
+    "@types/node": "^26.6.12",
+    "knip": "^6.55.0",
+    "oxfmt": "^0.82.0",
+    "oxlint": "^1.97.0",
     "oxlint-tsgolint": "^7.0.2009",
     "vitest": "^5.1.2",
-    "wrangler": "^4.171.0"
+    "wrangler": "^4.173.1"
   },
   "peerDependencies": {
     "@cloudflare/vitest-plugin": ">=1.4.0",

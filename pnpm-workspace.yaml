@@ -4,3 +4,4 @@ trustPolicyExclude:
   - "why-is-node-running@3.2.2"
 ignoreScripts: true
 blockExoticSubdeps: true
+hoistPattern: []
