@@ -508,7 +508,7 @@ Uploads files from `dist/` to a Cloudflare KV namespace. Used for serving static
 - `bulk entry index.html` — uploads only the entry file (with `nocache` cache control)
 - `bulk rest index.html` — uploads everything except the entry file (with immutable cache control)
 
-Requires `NAMESPACE` and `DOMAIN` environment variables, and `wrangler`, whose `kv bulk put` uploads the files: `cf kv keys bulk-put` takes its JSON only as an argument, which can't hold a bundle.
+Requires `NAMESPACE` and `DOMAIN` environment variables, and `cf`, authenticated with `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Each file is its own `cf kv keys put --file`: `cf kv keys bulk-put` takes its JSON only as an argument, which can't hold a bundle.
 
 ### `check-remotes`
 

@@ -7,37 +7,40 @@ import { cmd } from "../src/cmd.mjs";
 
 const entryOrRest = process.argv[2];
 const entry = new Set(process.argv.slice(3));
+const namespace = process.env.NAMESPACE;
+if (!namespace) throw new Error("NAMESPACE is required");
 
 const ents = await fs.promises.readdir("dist", {
   withFileTypes: true,
   recursive: true,
 });
-const files = await Promise.all(
-  ents
-    .filter((ent) => ent.isFile())
-    .filter((ent) => (entryOrRest === "entry" ? entry.has(ent.name) : !entry.has(ent.name)))
-    .map((ent) => {
-      const type = mime.getType(`${ent.parentPath}/${ent.name}`);
-      const key = `${ent.parentPath.substring(4)}/${ent.name}`;
-      return (async () => ({
-        key: entry.has(ent.name) ? `${process.env.DOMAIN}${key}` : key,
-        value: (await fs.promises.readFile(`${ent.parentPath}/${ent.name}`)).toString("base64"),
-        base64: true,
-        metadata: {
-          "Content-Type":
-            type === "text/html"
-              ? "text/html;charset=utf-8"
-              : type === "text/javascript"
-                ? "text/javascript;charset=utf-8"
-                : type,
-          "Cache-Control": entry.has(ent.name) ? "nocache" : "max-age=31536000, immutable",
-        },
-      }))();
+
+// One put per file, which cf sends from disk. cf kv keys bulk-put takes its JSON only as an argument, and one
+// argument can't hold a bundle: Linux caps it at 32 pages, 128 KB on x86-64.
+for (const ent of ents
+  .filter((e) => e.isFile())
+  .filter((e) => (entryOrRest === "entry" ? entry.has(e.name) : !entry.has(e.name)))) {
+  const path = `${ent.parentPath}/${ent.name}`;
+  const type = mime.getType(path);
+  const key = `${ent.parentPath.substring(4)}/${ent.name}`;
+  cmd("cf", [
+    "kv",
+    "keys",
+    "put",
+    entry.has(ent.name) ? `${process.env.DOMAIN}${key}` : key,
+    "--namespace-id",
+    namespace,
+    "--file",
+    path,
+    "--metadata",
+    JSON.stringify({
+      "Content-Type":
+        type === "text/html"
+          ? "text/html;charset=utf-8"
+          : type === "text/javascript"
+            ? "text/javascript;charset=utf-8"
+            : type,
+      "Cache-Control": entry.has(ent.name) ? "nocache" : "max-age=31536000, immutable",
     }),
-);
-
-fs.writeFileSync(`dist/bulk_${entryOrRest}.json`, JSON.stringify(files));
-
-cmd(
-  `wrangler kv bulk put dist/bulk_${entryOrRest}.json --remote --namespace-id ${process.env.NAMESPACE}`,
-);
+  ]);
+}
