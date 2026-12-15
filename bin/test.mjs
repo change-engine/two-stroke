@@ -3,33 +3,27 @@
 import ts from "@typescript/typescript6";
 import fs from "fs";
 import { format } from "oxfmt";
-import path from "path";
 import consumers from "stream/consumers";
 import { cmd } from "../src/cmd.mjs";
 import openapiTS from "../src/openapi-typescript.mjs";
 
-if (fs.existsSync("wrangler.jsonc")) {
-  cmd("wrangler deploy --env=  --dry-run --outdir=dist");
-  const { config } = ts.parseConfigFileTextToJson(
-    "wrangler.jsonc",
-    fs.readFileSync("wrangler.jsonc", "utf8"),
-  );
-  const mainModule = `${path.basename(config.main, path.extname(config.main))}.js`;
-  const moduleTypes = { ".js": "esm", ".mjs": "esm", ".cjs": "cjs", ".wasm": "wasm" };
+if (fs.existsSync("cloudflare.config.ts")) {
+  // The Worker as deploy builds it, in the Build Output: cf build would run Vite (see dev).
+  cmd("cf-wrangler build");
+  const output = ".cloudflare/output/v1/workers/default";
+  const config = JSON.parse(fs.readFileSync(`${output}/worker.config.json`, "utf8"));
+  const { mainModule } = config.manifest;
   const modules = Object.fromEntries(
-    fs
-      .readdirSync("dist")
-      .filter((file) => moduleTypes[path.extname(file)])
-      .map((file) => [
-        file,
-        {
-          type: moduleTypes[path.extname(file)],
-          contents:
-            path.extname(file) === ".wasm"
-              ? new Uint8Array(fs.readFileSync(`dist/${file}`))
-              : fs.readFileSync(`dist/${file}`, "utf8"),
-        },
-      ]),
+    Object.entries(config.manifest.modules).map(([file, { type }]) => [
+      file,
+      {
+        type,
+        contents:
+          type === "wasm"
+            ? new Uint8Array(fs.readFileSync(`${output}/bundle/${file}`))
+            : fs.readFileSync(`${output}/bundle/${file}`, "utf8"),
+      },
+    ]),
   );
   // An optional peer: only a worker has it
   const { Miniflare } = await import("miniflare");
@@ -38,8 +32,8 @@ if (fs.existsSync("wrangler.jsonc")) {
       {
         config: {
           name: config.name,
-          compatibilityDate: config.compatibility_date,
-          compatibilityFlags: config.compatibility_flags,
+          compatibilityDate: config.compatibilityDate,
+          compatibilityFlags: config.compatibilityFlags,
           manifest: { mainModule, modules },
         },
       },

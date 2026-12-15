@@ -3,8 +3,9 @@
 import fs from "fs";
 import { cmd } from "../src/cmd.mjs";
 
-if (fs.existsSync("wrangler.jsonc")) {
-  cmd("wrangler types --env-file /dev/null --strict-vars false");
+// Builds as deploy does, to find what only bundling finds. wrangler generates Env and the runtime types from
+// cloudflare.config.ts as it builds, into .cloudflare, and they aren't committed. cf build would run Vite: see dev.
+if (fs.existsSync("cloudflare.config.ts")) {
+  cmd("cf-wrangler build");
 }
-cmd("wrangler deploy --env=  --dry-run --outdir=dist");
 cmd("tsc --noEmit");

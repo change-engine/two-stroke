@@ -31,11 +31,11 @@ export const once = async <T extends { retry_count: number }>(
 };
 
 export const retryHandler =
-  <T, M extends ZodType>(
+  <M extends ZodType>(
     maxRetries: number,
     handler: (
       body: z.output<M>,
-      env: T,
+      env: Env,
       isFinalAttempt: boolean,
       ack: (cb: () => Promise<void>) => Promise<void>,
     ) => Promise<void>,
@@ -47,7 +47,7 @@ export const retryHandler =
   }: {
     body: z.infer<M> & { retry: number };
     waitUntil: (p: Promise<void>) => void;
-    env: T;
+    env: Env;
   }) => {
     const isFinalAttempt = body.retry >= maxRetries;
     await handler(body, env, isFinalAttempt, async (cb) => {
@@ -58,11 +58,11 @@ export const retryHandler =
   };
 
 export const retryQueue =
-  <T, M extends ZodType>(
+  <M extends ZodType>(
     maxRetries: number,
     handler: (
       body: z.output<M>,
-      env: T,
+      env: Env,
       isFinalAttempt: boolean,
       ack: (cb: () => Promise<void>) => Promise<void>,
     ) => Promise<void>,
@@ -74,7 +74,7 @@ export const retryQueue =
   }: {
     batch: MessageBatch<z.input<M>>;
     parsedBatch: ZodSafeParseResult<z.output<M>>[];
-    env: T;
+    env: Env;
   }) => {
     const [message] = batch.messages;
     if (!message || batch.messages.length !== 1) {

@@ -62,7 +62,7 @@ const schemaName = (method: string, path: string, suffix: string) =>
   `${method.toLocaleLowerCase()}${path.replace(/[^a-zA-Z0-9]+/g, "_").replace(/_$/, "")}_${suffix}`;
 
 export const openAPI =
-  <T, A>(title: string, release: string, noAuth: () => A, routes: Route<T, A>[]) =>
+  <A>(title: string, release: string, noAuth: () => A, routes: Route<A>[]) =>
   async () => {
     const schemas: Record<string, unknown> = {};
     const paths = Object.fromEntries(

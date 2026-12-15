@@ -12,9 +12,9 @@ All commands are exposed as bin scripts (no `npm run` prefix needed when install
 
 - **`pnpm lint`** — oxlint (type-aware) + oxfmt check (fails on violations)
 - **`pnpm format`** — oxfmt write + oxlint fix
-- **`pnpm test`** — Builds with `wrangler deploy --dry-run`, then runs Vitest with Cloudflare Workers pool (Miniflare). Here it tests the fixture app in `src/fake.ts` via `test/index.test.ts`
-- **`pnpm type-check`** — `wrangler deploy --dry-run` + `tsc --noEmit`
-- **`pnpm dev`** — Local dev server via `wrangler dev`
+- **`pnpm test`** — Builds with `cf-wrangler build`, then runs Vitest with Cloudflare Workers pool (Miniflare). Here it tests the fixture app in `src/fake.ts` via `test/index.test.ts`
+- **`pnpm type-check`** — `cf-wrangler build` + `tsc --noEmit`
+- **`pnpm dev`** — Local dev server via `cf-wrangler dev`
 - **`pnpm deploy <env> <version>`** — Deploy with Sentry release tracking
 - **`pnpm api-types <url>`** — Generate TypeScript types from an OpenAPI endpoint
 
@@ -24,8 +24,8 @@ Arguments pass through to Vitest, e.g. `pnpm test test/index.test.ts` or `pnpm t
 
 ### Core source files (`src/`)
 
-- **`index.ts`** — Main `twoStroke<T>()` factory. Returns `fetch`, `queue`, `scheduled`, `email` handlers plus route registration methods (`get`, `post`, `put`, `delete`) and auth builders (`noAuth`, `pbkdf`, `jwt`). Routes are regex-matched with path parameters like `{userId}`.
-- **`types.ts`** — Core type definitions: `Env` (CF bindings union), `Route<T, A>`, `Handler<T, I, O, A, P>`, `ExtractParameterNames<S>` (extracts `{param}` from path strings).
+- **`index.ts`** — Main `twoStroke()` factory, typed against the Worker's generated `Env` and returning the declared `TwoStroke` interface. Returns `fetch`, `queue`, `scheduled`, `email` handlers plus route registration methods (`get`, `post`, `put`, `delete`) and auth builders (`noAuth`, `pbkdf`, `jwt`). Routes are regex-matched with path parameters like `{userId}`.
+- **`types.ts`** — Core type definitions: `Route<A>`, `Handler<I, O, A, P>`, `ExtractParameterNames<S>` (extracts `{param}` from path strings).
 - **`open-api.ts`** — Generates OpenAPI 3.1.0 spec from registered routes; served at `/doc`.
 - **`test.ts`** — Test utilities: `setupTests()` (fetch mocking, OpenAPI client), `fakeJWK()` (RS256 test tokens), request recording helpers, `waitForQueue()`.
 - **`cmd.mjs`** — Shared utility for spawning subprocesses in bin scripts.
