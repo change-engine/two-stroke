@@ -2,10 +2,9 @@
   "entry": [
     "src/*.ts",
     "cloudflare.config.ts",
-    "wrangler.config.ts",
     "federation.mjs",
     "oxlint.config.mjs",
     "oxfmt.config.mjs"
   ],
-  "ignoreDependencies": ["miniflare"]
+  "ignoreDependencies": ["miniflare", "wrangler"]
 }

@@ -12,10 +12,5 @@ export default defineConfig({
     ],
   },
   // Ecu writes the Workers' cloudflare.config.ts and wrangler.config.ts.
-  ignorePatterns: [
-    "cloudflare.config.ts",
-    "wrangler.config.ts",
-    "worker-configuration.d.ts",
-    "wrangler.jsonc",
-  ],
+  ignorePatterns: ["cloudflare.config.ts", "wrangler.config.ts"],
 });
