@@ -29,6 +29,7 @@ Arguments pass through to Vitest, e.g. `pnpm test test/index.test.ts` or `pnpm t
 - **`open-api.ts`** — Generates OpenAPI 3.1.0 spec from registered routes; served at `/doc`.
 - **`test.ts`** — Test utilities: `setupTests()` (fetch mocking, OpenAPI client), `fakeJWK()` (RS256 test tokens), request recording helpers, `waitForQueue()`.
 - **`cmd.mjs`** — Shared utility for spawning subprocesses in bin scripts.
+- **`api-client.ts`** — `createClient<paths>()`, a typed `fetch` client for the `paths` that `api-types` writes, imported as `two-stroke/src/api-client`. Adapted from openapi-fetch 0.17 (no longer maintained) with the same call shape and results, minus middleware, serializers and `parseAs`; runs in Workers and browsers. `test/api-client.test.ts` covers it against the fake app and a recording `fetch`.
 
 ### Request flow
 

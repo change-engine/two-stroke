@@ -338,6 +338,32 @@ A `GET /doc` endpoint is automatically registered and serves an OpenAPI 3.1.0 sp
 
 ---
 
+## Calling Other Engines
+
+### `createClient<paths>(options?)`
+
+A typed `fetch` client for the `paths` types that `api-types` writes. Each call's path, params, body and results are checked against the engine's OpenAPI document. It runs in Workers and browsers, and has openapi-fetch's call shape and results, so moving a caller off openapi-fetch only changes the import.
+
+```ts
+import createClient from "two-stroke/src/api-client";
+
+import type { paths } from "./__definitions__/example.changeengine.com-definitions";
+
+const example = createClient<paths>({
+  baseUrl: "https://example.changeengine.com",
+  headers: { Authorization: `Bearer ${token}` },
+});
+
+const { data, error } = await example.GET("/users/{id}", { params: { path: { id } } });
+```
+
+- **Options**: `baseUrl`; `headers`, sent with every call; `fetch`, `globalThis.fetch` unless given, such as a service binding's (`fetch: (request) => env.EXAMPLE.fetch(request)`); and any other `RequestInit`.
+- **Each call**: `params.path` and `params.query` (arrays repeat the name), a `body` sent as JSON, `headers` that win over the client's, and any other `RequestInit`, such as `signal`. `GET`, `POST`, `PUT`, `PATCH` and `DELETE`.
+- **Result**: `{ data, response }` for a 2xx and `{ error, response }` otherwise, each typed from the document. A body is parsed as JSON; an error body that is not JSON is its text, and an empty body is `undefined`.
+- **Not covered**: middleware, custom serializers, `parseAs`, form or `FormData` bodies, and `request()`.
+
+---
+
 ## Testing Utilities
 
 Two-stroke exports testing utilities from `two-stroke/test` designed for use with Vitest and `@cloudflare/vitest-plugin`.
