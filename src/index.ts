@@ -76,6 +76,12 @@ export interface TwoStroke {
 
 const noAuth = async () => null;
 
+/**
+ * The declarations of the Worker's RPC entrypoint, in src/rpc.ts, as JSON for GET /doc/rpc: a build with the rpcTypes
+ * plugin (rpc-types.mjs) writes them over this placeholder. GET /doc/rpc is the Worker's own route otherwise.
+ */
+const RPC_TYPES = "two-stroke:rpc-types";
+
 const escapeRegex = (str: string) => str.replace(/(?<seg>[.*+?^=!:$()|[\]\\])/g, String.raw`\$&`);
 
 export function twoStroke(
@@ -137,6 +143,12 @@ export function twoStroke(
         // HEAD is served by the GET route, with the body discarded.
         const isHead = req.method === "HEAD";
         const method = isHead ? "GET" : req.method;
+        // Not a route, so not in /doc, which every caller's api-types would then pick up
+        if (method === "GET" && pathname === "/doc/rpc" && RPC_TYPES.startsWith("{")) {
+          return new Response(isHead ? null : RPC_TYPES, {
+            headers: { ...defaultHeaders, "Content-Type": "application/json" },
+          });
+        }
         let response;
         for (const route of routes) {
           if (method === route.method && route.matcher.test(pathname)) {
