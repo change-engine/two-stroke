@@ -44,11 +44,11 @@
     "@cloudflare/vitest-plugin": "^1.11.3",
     "@types/node": "^26.6.12",
     "cf": "^1.1.0",
-    "knip": "^6.55.0",
-    "oxfmt": "^0.82.0",
-    "oxlint": "^1.97.0",
+    "knip": "^6.56.0",
+    "oxfmt": "^0.83.0",
+    "oxlint": "^1.98.0",
     "oxlint-tsgolint": "^7.0.2009",
-    "vite": "^8.4.2",
+    "vite": "^8.4.3",
     "vitest": "^5.1.2"
   },
   "peerDependencies": {
