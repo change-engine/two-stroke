@@ -3,6 +3,7 @@
     "src/*.ts",
     "cloudflare.config.ts",
     "federation.mjs",
+    "rpc-types.mjs",
     "oxlint.config.mjs",
     "oxfmt.config.mjs"
   ],

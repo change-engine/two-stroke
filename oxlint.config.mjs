@@ -137,7 +137,14 @@ export default defineConfig({
       },
     },
     {
-      files: ["bin/*.mjs", "federation.mjs", "src/cmd.mjs", "src/openapi-typescript.mjs"],
+      files: [
+        "bin/*.mjs",
+        "federation.mjs",
+        "rpc-types.mjs",
+        "src/cmd.mjs",
+        "src/openapi-typescript.mjs",
+        "vitest.config.mjs",
+      ],
       rules: {
         "import/no-nodejs-modules": "off",
         "prefer-destructuring": "off",

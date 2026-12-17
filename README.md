@@ -320,6 +320,18 @@ A `GET /doc` endpoint is automatically registered and serves an OpenAPI 3.1.0 sp
 
 ---
 
+### RPC entrypoints
+
+A Worker can offer other Workers an RPC entrypoint: a `WorkerEntrypoint` class named `Rpc` in `src/rpc.ts`, which the entry module also exports. Its methods' types are inferred from their implementations, and the Workers calling it get them as declarations:
+
+- **Serving them**: with `rpcTypes()` from `two-stroke/rpc-types.mjs` among the plugins of its `vite.config.ts`, the Worker's build emits the declarations of `src/rpc.ts` and of the modules in `src` they refer to, and `GET /doc/rpc` serves them as JSON, one entry per file. Callers get those modules' declarations too, so keep the methods' input schemas and types in a module that imports only what every caller has, such as zod. Declarations that refer outside `src` fail the build.
+- **Pulling them**: `api-types` fetches `/doc/rpc` beside `/doc` and writes each file into `src/__definitions__/<host>-rpc/`, whose `rpc.ts` the caller's `cloudflare.config.ts` imports to type its binding. They are written as `.ts`, not `.d.ts`, so that the type-check reports their errors: one it skipped, such as a package the caller lacks, would leave the binding's types `any`.
+- **Testing with them**: `vitestConfig({ rpcFakes: ["TRACKING"] })` binds `TRACKING` to the `WorkerEntrypoint` class of that name that `test/rpc-fakes.ts` exports, which can declare `implements Pick<Rpc, "method">`. It runs in the tests' own isolate, so a test can spy on its prototype. Until `test/rpc-fakes.ts` exists, the bindings keep the mocks `miniflare.serviceBindings` gives them, so a binding can move to RPC before the Worker's code and tests do. Catch a rejection with `.catch()` rather than `expect(...).rejects`, whose look at the RPC promise's properties starts pipelined calls on it.
+
+**Changing a method**: each caller is built against the declarations the deployment served when it pulled them, and calls the method that way until it is rebuilt. Change a method only in ways those calls still satisfy, such as an optional input or more in what it returns. Anything else is a new method, and the old one stays until nothing calls it.
+
+---
+
 ### Request & Response Behavior
 
 **Request validation**: `POST` and `PUT` bodies are validated against the `input` schema. Invalid bodies return `400` with an `error` message and Zod `issues` array.
@@ -499,7 +511,7 @@ Needs `@sentry/cli` 4 or later (its command is `sentry`) and `SENTRY_AUTH_TOKEN`
 
 ### `api-types <urls>`
 
-Generates TypeScript type definitions from live OpenAPI endpoints. Accepts a comma-separated list of service URLs. Fetches `/doc` from each, converts to TypeScript via `openapi-typescript`, and writes definition files to `src/__definitions__/`.
+Generates TypeScript type definitions from live OpenAPI endpoints. Accepts a comma-separated list of service URLs. Fetches `/doc` from each, converts to TypeScript via `openapi-typescript`, and writes definition files to `src/__definitions__/`. From a service that serves `/doc/rpc`, it also writes its RPC entrypoint's declarations (see RPC entrypoints).
 
 ### `bulk <entry|rest> <entryfile>`
 
