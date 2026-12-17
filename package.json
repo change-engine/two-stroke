@@ -1,6 +1,6 @@
 {
   "name": "two-stroke",
-  "version": "9.0.1",
+  "version": "9.1.0",
   "description": "Simple Cloudflare Worker framework.",
   "license": "MIT",
   "repository": {
